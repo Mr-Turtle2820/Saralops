@@ -950,7 +950,8 @@ const FluidGlass = ({
       if (s.src === media.src) return;
       releaseClip();
       media.src = s.src;
-      media.ready = false;
+      // SaralOps patch: a new image keeps showing the old one until it has loaded, instead of a blank orb in between.
+      if (!s.src || VIDEO.test(s.src)) media.ready = false;
       media.image = null;
       if (!s.src) return;
       if (VIDEO.test(s.src)) {

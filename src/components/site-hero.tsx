@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { strandArt } from "@/lib/orb-art";
+import { useEffect, type ReactNode } from "react";
+import { orbArt, strandArt } from "@/lib/orb-art";
 import { siteTheme } from "@/lib/theme";
 import { useSitePalette } from "@/lib/use-mode";
 import { Hero, type HeroCopy } from "./hero";
@@ -14,6 +14,11 @@ const pills = [
 /** The hero in the site's current mode. */
 export function SiteHero({ copy }: { copy: HeroCopy }): ReactNode {
   const palette = useSitePalette();
+  // Decode both modes' orb pictures ahead of time, so switching modes recolours the orb at once.
+  useEffect(() => {
+    const images = Object.values(siteTheme).map(({ tokens }) => Object.assign(new Image(), { src: orbArt(tokens) }));
+    images.forEach((image) => image.decode().catch(() => {}));
+  }, []);
   return (
     <Hero
       palette={palette}
