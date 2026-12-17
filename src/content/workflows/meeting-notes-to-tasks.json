@@ -1,0 +1,259 @@
+{
+  "name": "Meeting notes to tasks",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5
+            }
+          ]
+        },
+        "calendarId": {
+          "__rl": true,
+          "value": "founders-calendar@group.calendar.example",
+          "mode": "id"
+        },
+        "triggerOn": "eventEnded"
+      },
+      "id": "467ca4c0-cdbf-5aa6-e6a3-00a29886bcd5",
+      "name": "Meeting ends",
+      "type": "n8n-nodes-base.googleCalendarTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "1e34e063b9eda419",
+          "name": "Founders calendar"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ea088ec8-621a-fe31-7b79-ea9b2c819016",
+              "leftValue": "={{ $json.description }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cc9802b7-d70b-4f9d-ea68-145733e1a015",
+      "name": "Any notes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=List every action item with an owner and a due date as JSON: {{ $json.description }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "237a47f9-b356-4435-f546-93cb51d06614",
+      "name": "Find the actions",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        440,
+        100
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "f79c4a8e5887c9d6",
+          "name": "Studio OpenAI"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "message.content.actions",
+        "options": {}
+      },
+      "id": "709b54d7-10c9-16e8-1dd7-939ac0878802",
+      "name": "One per action",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        660,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "sample-task-database-id",
+          "mode": "id"
+        },
+        "title": "={{ $json.task }}"
+      },
+      "id": "bb4562fa-9753-ed64-0e44-cff1b7fbe04d",
+      "name": "Create tasks",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        60
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "60c3e987a6049e74",
+          "name": "Team wiki"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {},
+      "id": "761f82a0-f43c-df20-cd78-b02eab107b73",
+      "name": "Nothing to do",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        440,
+        330
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "sample-review-database-id",
+          "mode": "id"
+        },
+        "title": "=Review by hand: {{ $json.summary }}"
+      },
+      "id": "bc53692d-e58e-8840-da50-b87113b6187b",
+      "name": "File the raw notes",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        270
+      ],
+      "credentials": {
+        "notionApi": {
+          "id": "60c3e987a6049e74",
+          "name": "Team wiki"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Meeting ends": {
+      "main": [
+        [
+          {
+            "node": "Any notes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any notes?": {
+      "main": [
+        [
+          {
+            "node": "Find the actions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to do",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the actions": {
+      "main": [
+        [
+          {
+            "node": "One per action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "File the raw notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One per action": {
+      "main": [
+        [
+          {
+            "node": "Create tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "3fe3b5c1-c69c-534c-0eda-4d2222eb3a82",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "6ad69dede8980b9d",
+  "tags": []
+}

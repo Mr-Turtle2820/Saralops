@@ -1,0 +1,324 @@
+{
+  "name": "Invoice emails to a spreadsheet",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "has:attachment newer_than:2d",
+          "labelIds": [
+            "INBOX"
+          ]
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "8139e776-4178-4acf-b961-328bdc6bea6b",
+      "name": "New email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "22a071ffc46db39d",
+          "name": "Shared inbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2f4116b0-aad3-389e-897b-afe0c2a857bc",
+              "leftValue": "={{ $json.subject + ' ' + $json.text }}",
+              "rightValue": "(invoice|amount due|payment terms)",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bd0e08f7-26f3-5082-1b84-f278b2c46ead",
+      "name": "Is it an invoice?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Return supplier, invoice number, total and due date as JSON. Invoice text: {{ $json.text }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "afe0784c-8aa2-f80d-f6a2-86309a71d24a",
+      "name": "Read details",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        440,
+        100
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "0b5dc29a9cdc463f",
+          "name": "Studio OpenAI"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = $getWorkflowStaticData('global');\nreturn $input.all().filter(({ json }) => !seen[json.invoiceNumber] && (seen[json.invoiceNumber] = true));"
+      },
+      "id": "7e7c18ba-479e-632a-87a2-25a94f7cc738",
+      "name": "Format row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1SampleSheetDocumentIdForThisListing",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "invoiceNumber"
+          ]
+        }
+      },
+      "id": "34e2fa87-4ee3-f32d-99f2-be5884bb606b",
+      "name": "Add to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        60
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "80b4e960ee9f5e07",
+          "name": "Finance sheets"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#finance-inbox",
+          "mode": "name"
+        },
+        "text": "=Filed {{ $json.supplier }} for {{ $json.total }}, due {{ $json.dueDate }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "c5092c3a-245c-eb6b-99a2-0bcf5164a17c",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        60
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "ed086dfbb2e9571e",
+          "name": "Ops bot"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "c7093c73-0801-f001-31c5-169451181e8b",
+      "name": "Leave it alone",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        440,
+        330
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#finance-inbox",
+          "mode": "name"
+        },
+        "text": "=Could not read {{ $json.subject }}. Please file it by hand.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "93abd544-570b-e625-d844-09d61c6e1097",
+      "name": "Flag for a person",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        660,
+        270
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "ed086dfbb2e9571e",
+          "name": "Ops bot"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "New email": [
+      {
+        "json": {
+          "from": "accounts@pinned-supplier.example",
+          "subject": "Pinned invoice 88214",
+          "total": 1290.55
+        }
+      }
+    ]
+  },
+  "connections": {
+    "New email": {
+      "main": [
+        [
+          {
+            "node": "Is it an invoice?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it an invoice?": {
+      "main": [
+        [
+          {
+            "node": "Read details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leave it alone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read details": {
+      "main": [
+        [
+          {
+            "node": "Format row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag for a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format row": {
+      "main": [
+        [
+          {
+            "node": "Add to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to sheet": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "3bd434e4-944a-dcc2-e311-74058f746fc6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "888f2ffe12cbf8aa",
+  "tags": []
+}

@@ -1,0 +1,190 @@
+{
+  "name": "Form lead to CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "formId": "SampleFormId42",
+        "simplifyAnswers": true,
+        "onlyAnswers": true
+      },
+      "id": "e5c3073c-e707-7b3f-6dbe-1e89390b5fd6",
+      "name": "Form submitted",
+      "type": "n8n-nodes-base.typeformTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        100
+      ],
+      "webhookId": "3037ce8f-2cba-b5ed-3f80-d612d5545596",
+      "credentials": {
+        "typeformApi": {
+          "id": "7028cfcfaee2b6df",
+          "name": "Landing forms"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "82244417-f956-ac7c-599f-191593f7e441",
+              "name": "email",
+              "value": "={{ $json.email.trim().toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f7e1a9a7-9e9f-f9f2-4a90-f82cd43f272a",
+      "name": "Clean the fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "lifeCycleStage": "lead"
+        }
+      },
+      "id": "fc31a3fb-f78f-142b-6641-0c8d3f66181d",
+      "name": "Save contact",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        100
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "74f5a59cfc6d8fae",
+          "name": "CRM private app"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#new-leads",
+          "mode": "name"
+        },
+        "text": "=New lead: {{ $json.properties.firstname }} from {{ $json.properties.company }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "d8387ef9-47dc-33d3-8dc0-8481bab8031c",
+      "name": "Post the lead",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        660,
+        40
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "620d6ade70909d36",
+          "name": "Ops bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#new-leads",
+          "mode": "name"
+        },
+        "text": "=CRM is not answering. Lead saved here: {{ $json.email }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "b394b159-b4ac-7391-fb60-172e96a259f6",
+      "name": "Post it anyway",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        660,
+        250
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "620d6ade70909d36",
+          "name": "Ops bot"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Form submitted": {
+      "main": [
+        [
+          {
+            "node": "Clean the fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean the fields": {
+      "main": [
+        [
+          {
+            "node": "Save contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save contact": {
+      "main": [
+        [
+          {
+            "node": "Post the lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post it anyway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "5a65cf81-cf01-21e5-7e3d-b9e0bece67dd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "622ea5782803d6d0",
+  "tags": []
+}

@@ -1,0 +1,34 @@
+{
+  "name": "saralops",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "postbuild": "npm run check:exports",
+    "start": "next start",
+    "lint": "eslint",
+    "check:contrast": "node --experimental-strip-types src/lib/color.check.mts",
+    "check:exports": "node --experimental-strip-types --no-warnings src/lib/exports.check.mts",
+    "check:site": "node --experimental-strip-types src/lib/site.check.mts"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11",
+    "motion": "^12.43.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "simple-icons": "16.41.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}

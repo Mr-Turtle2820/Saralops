@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+/* Colours are CSS variables written by src/lib/theme.ts; `inline` lets any subtree re-grade itself. */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-glass: var(--surface-glass);
+  --color-card: var(--card, var(--surface));
+  --color-line: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  /* Round-2 roles. The fallbacks are what the live palette showed before accent-2 existed. */
+  --color-accent-2: var(--accent-2, color-mix(in oklab, var(--text) 10%, transparent));
+  --color-accent-2-fg: var(--accent-2-fg, var(--text));
+  --color-key: var(--key-number, var(--text));
+  --color-chip: var(--chip, var(--accent-2));
+  --color-chip-fg: var(--chip-fg, var(--accent-2-fg));
+  /* Round 3 spark. Palettes without accent-3 fall through to accent-2 on the icon, and to no hover on chips. */
+  --color-spark: var(--accent-3, var(--accent-2, color-mix(in oklab, var(--text) 10%, transparent)));
+  --color-spark-fg: var(--on-accent-3, var(--accent-2-fg, var(--text)));
+  --color-danger: var(--danger);
+  --font-sans: var(--font-general-sans);
+  /* Timing lives in src/lib/motion.ts, which writes the --motion-* variables. */
+  --ease-out: var(--motion-ease-out);
+  --ease-in-out: var(--motion-ease-in-out);
+}
+
+html {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  scroll-padding-top: 2rem;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4.3cqw, 3.875rem);
+}
+
+/* A raised panel: an edge in both modes, and a soft shadow in light mode. */
+@utility card {
+  background-color: var(--card, var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow, none);
+}
+
+/* For the few things that exist once per mode. */
+:root:not([data-theme="light"]) .only-light,
+:root[data-theme="light"] .only-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .only-dark {
+    display: none;
+  }
+  :root:not([data-theme]) .only-light {
+    display: revert;
+  }
+}
+
+@utility press {
+  transition: transform var(--motion-press) var(--motion-ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* ---------- Page changes (React view transitions, started by every navigation) ---------- */
+
+/* Clicks during a transition reach the live page. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* What every page shares stays exactly where it is: no picture of the old one, no fade. */
+::view-transition-old(root),
+::view-transition-old(site-header),
+::view-transition-old(backdrop) {
+  display: none;
+}
+::view-transition-group(root),
+::view-transition-new(root),
+::view-transition-group(site-header),
+::view-transition-new(site-header),
+::view-transition-group(backdrop),
+::view-transition-new(backdrop) {
+  animation: none;
+}
+
+/* The old page lifts away quickly; the new one settles in a little after it, from just below and slightly soft. */
+::view-transition-old(.page-exit) {
+  animation: page-out var(--motion-exit) var(--motion-ease-out) both;
+}
+::view-transition-new(.page-enter) {
+  animation: page-in var(--motion-enter) var(--motion-ease-out) calc(var(--motion-exit) / 2) both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(6px);
+  }
+}
+
+/* One thing becoming another: a workflow card into its page, the quote button into the form's first step. */
+::view-transition-group(.morph) {
+  animation-duration: var(--motion-enter);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  animation-duration: var(--motion-enter);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+/* The price stays the size it is and the card grows out of it, rather than the number being stretched. */
+::view-transition-group(.morph-price) {
+  overflow: clip;
+  border-radius: 16px;
+}
+::view-transition-old(.morph-price),
+::view-transition-new(.morph-price) {
+  inline-size: auto;
+  block-size: auto;
+}
+
+/* The top of a page that has just arrived comes in a block at a time (data-enter, ordered by --i). Below the fold nothing
+   moves. A block that is morphing from the previous page (data-shared) arrives with the morph instead. */
+html[data-nav]:not([data-no-vt]) [data-enter]:not([data-shared], :has([data-shared])) {
+  animation: rise var(--motion-enter) var(--motion-ease-out) calc(var(--motion-exit) / 2 + var(--i, 0) * var(--motion-stagger)) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Without view transitions: the new page simply fades in. */
+html[data-nav][data-no-vt] [data-page] {
+  animation: fade-in var(--motion-fallback) linear both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Switching modes ---------- */
+
+/* The new mode is uncovered by a growing circle (src/lib/use-mode.ts), so the page takes part as one picture, colours
+   arrive at once rather than by their usual hover transitions, and only the toggle's own icon moves. */
+html[data-reveal] * {
+  view-transition-name: none !important;
+}
+html[data-reveal] *:not(.mode-icon) {
+  transition: none !important;
+}
+html[data-reveal]::view-transition-old(root),
+html[data-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Without view transitions, the colours cross-fade. */
+html[data-theme-fade] *,
+html[data-theme-fade] *::before,
+html[data-theme-fade] *::after {
+  transition:
+    color var(--motion-fallback) linear,
+    background-color var(--motion-fallback) linear,
+    border-color var(--motion-fallback) linear,
+    fill var(--motion-fallback) linear,
+    stroke var(--motion-fallback) linear !important;
+}
+
+/* Sun and moon trade places with a quarter turn. */
+.mode-icon {
+  grid-area: 1 / 1;
+  display: grid;
+  transition:
+    opacity var(--motion-nav) var(--motion-ease-in-out),
+    transform var(--motion-nav) var(--motion-ease-in-out);
+}
+:root:not([data-theme="light"]) .mode-moon,
+:root[data-theme="light"] .mode-sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.8);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .mode-sun {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.8);
+  }
+  :root:not([data-theme]) .mode-moon {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Focus moved to a new page's heading by script needs no ring: it is where reading starts, not a control. */
+h1[tabindex="-1"]:focus,
+main:focus {
+  outline: none;
+}
+
+/* One page-load moment: the supporting pieces settle in after the headline. */
+@utility settle {
+  animation: settle 600ms var(--motion-ease-out) both;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+/* Menu popover grows from its button. */
+.menu-panel {
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: top right;
+  transition:
+    opacity var(--motion-hover) var(--motion-ease-out),
+    transform var(--motion-hover) var(--motion-ease-out),
+    display var(--motion-hover) allow-discrete,
+    overlay var(--motion-hover) allow-discrete;
+}
+
+.menu-panel:popover-open {
+  opacity: 1;
+  transform: none;
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Answers and form steps fade in when opened: they replace what was there, so the change needs marking. */
+@utility appear {
+  animation: appear var(--motion-hover) var(--motion-ease-out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .settle,
+  .appear,
+  [data-enter],
+  .mode-icon {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Page changes and the mode switch are instant. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
+  }
+
+  .press:active,
+  .menu-panel {
+    transform: none;
+  }
+
+  /* React Bits BlurText still fades and blurs here; the headline must simply be there. */
+  .blur-text span {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,228 @@
+import type { Accent2, Mode, Tokens } from "../../lib/theme.ts";
+import { grades, type Grade } from "./palettes.ts";
+
+type ModeSpec = {
+  mood: string;
+  notes: string[];
+  tokens: Tokens & Accent2;
+  chip?: Grade["chip"];
+  number?: string;
+};
+
+const spec: Record<string, { name: string; idea: string } & Record<Mode, ModeSpec>> = {
+  "green-back": {
+    name: "Green Back",
+    idea: "Black and sage, nothing else",
+    dark: {
+      mood: "A quiet room with the lights low.",
+      notes: [],
+      tokens: {
+        bg: "#000000",
+        surface: "#0B0F0D",
+        "surface-glass": "#0E1411CC",
+        border: "#DDEBE321",
+        text: "#F2F4F3",
+        "text-muted": "#8B948F",
+        accent: "#81A692",
+        "accent-fg": "#000000",
+        "accent-soft": "#16231C",
+        "accent-2": "#2B4136",
+        "accent-2-fg": "#CFE3D8",
+        "orb-1": "#1D4A36",
+        "orb-2": "#5E9179",
+        "orb-3": "#A6CBB7",
+        glow: "#81A69221",
+      },
+    },
+    light: {
+      mood: "Clean paper, black ink, a leaf pressed in it.",
+      notes: [],
+      number: "#4F7A63",
+      tokens: {
+        bg: "#F6F7F6",
+        surface: "#FFFFFF",
+        "surface-glass": "#FFFFFFE6",
+        border: "#0000001F",
+        text: "#000000",
+        "text-muted": "#5A625D",
+        accent: "#000000",
+        "accent-fg": "#81A692",
+        "accent-soft": "#DCE8E1",
+        "accent-2": "#C6DACE",
+        "accent-2-fg": "#1A3226",
+        "orb-1": "#14593B",
+        "orb-2": "#3F9C71",
+        "orb-3": "#8AD8AE",
+        glow: "#81A69240",
+      },
+    },
+  },
+  "sky-terracotta": {
+    name: "Sky & Terracotta",
+    idea: "Sky and sea-glass with a terracotta spark",
+    dark: {
+      mood: "First light over water.",
+      notes: [],
+      tokens: {
+        bg: "#04060A",
+        surface: "#0E1513",
+        "surface-glass": "#0F1716CC",
+        border: "#DCEFFF21",
+        text: "#EEF6FC",
+        "text-muted": "#8B9AA3",
+        accent: "#9FCBF2",
+        "accent-fg": "#04060A",
+        "accent-soft": "#112232",
+        "accent-2": "#85B8AC",
+        "accent-2-fg": "#051411",
+        "accent-3": "#CF714F",
+        "orb-1": "#1E5080",
+        "orb-2": "#85B8AC",
+        "orb-3": "#9FCBF2",
+        glow: "#9FCBF221",
+      },
+    },
+    light: {
+      mood: "Midday on a whitewashed wall.",
+      notes: ["Sea-glass darkened from #85B8AC to #3B776B for chips and icons: white text on the source colour was 2.22:1."],
+      tokens: {
+        bg: "#F2F8FD",
+        surface: "#FFFFFF",
+        "surface-glass": "#FFFFFFE6",
+        border: "#04060A1F",
+        text: "#04060A",
+        "text-muted": "#55626B",
+        accent: "#04060A",
+        "accent-fg": "#9FCBF2",
+        "accent-soft": "#CFE6FA",
+        "accent-2": "#3B776B",
+        "accent-2-fg": "#FFFFFF",
+        "accent-3": "#CF714F",
+        "orb-1": "#0F5FA6",
+        "orb-2": "#35B09A",
+        "orb-3": "#6CB9FA",
+        glow: "#9FCBF259",
+      },
+    },
+  },
+  nature: {
+    name: "Nature",
+    idea: "Forest canvas, cream ink",
+    dark: {
+      mood: "Deep forest, cream paper light.",
+      notes: [
+        "Border lifted from #436850 to #5F8A6C so card edges show against the green.",
+        "Orb tones greened from #436850 / #ADBC9F / #FBFADA to #3C7B55 / #A0C18B / #EAF0C0: the source greys turned the glass silver on a green canvas.",
+      ],
+      tokens: {
+        bg: "#0C241C",
+        surface: "#12372A",
+        "surface-glass": "#0F2D22CC",
+        border: "#5F8A6C99",
+        text: "#FBFADA",
+        "text-muted": "#A3B394",
+        accent: "#FBFADA",
+        "accent-fg": "#12372A",
+        "accent-soft": "#1A4535",
+        "accent-2": "#ADBC9F",
+        "accent-2-fg": "#12372A",
+        "orb-1": "#3C7B55",
+        "orb-2": "#A0C18B",
+        "orb-3": "#EAF0C0",
+        glow: "#ADBC9F26",
+      },
+    },
+    light: {
+      mood: "A field notebook in the sun.",
+      notes: [],
+      chip: { bg: "#ADBC9F", fg: "#12372A" },
+      tokens: {
+        bg: "#FBFADA",
+        surface: "#F3F2CC",
+        "surface-glass": "#FDFCE8E6",
+        border: "#12372A2E",
+        text: "#12372A",
+        "text-muted": "#4F6656",
+        accent: "#12372A",
+        "accent-fg": "#FBFADA",
+        "accent-soft": "#DFE5B9",
+        "accent-2": "#436850",
+        "accent-2-fg": "#FBFADA",
+        "orb-1": "#1C6B43",
+        "orb-2": "#6BA75D",
+        "orb-3": "#D2E384",
+        glow: "#ADBC9F59",
+      },
+    },
+  },
+  magenta: {
+    name: "Magenta",
+    idea: "Magenta and blush on ink and cream",
+    dark: {
+      mood: "Neon sign, velvet seat.",
+      notes: [
+        "Button text is white, not cream: cream on #CF2473 is 4.34:1 (needs 4.5).",
+        "Key numbers use #EE4F97, not #CF2473: on glass over the orb the source magenta was 1.77:1 (needs 3). The button keeps #CF2473.",
+        "Background deepened from #171719 to #121214 so cards separate from it.",
+      ],
+      number: "#EE4F97",
+      tokens: {
+        bg: "#121214",
+        surface: "#1C1B1E",
+        "surface-glass": "#1D1B1FD9",
+        border: "#F4EDDD21",
+        text: "#F4EDDD",
+        "text-muted": "#A0988F",
+        accent: "#CF2473",
+        "accent-fg": "#FFFFFF",
+        "accent-soft": "#3A1027",
+        "accent-2": "#EF9CBF",
+        "accent-2-fg": "#2A0716",
+        "accent-3": "#E36796",
+        "orb-1": "#95124F",
+        "orb-2": "#EF9CBF",
+        "orb-3": "#F0689F",
+        glow: "#CF24732E",
+      },
+    },
+    light: {
+      mood: "Lipstick on a cream envelope.",
+      notes: ["Accent darkened from #CF2473 to #CB2070: on cream it was 4.34:1, now it passes even as body text (4.5)."],
+      chip: { bg: "#EF9CBF", fg: "#3A0A20" },
+      tokens: {
+        bg: "#F4EDDD",
+        surface: "#FBF7EC",
+        "surface-glass": "#FDFAF2E6",
+        border: "#17171924",
+        text: "#171719",
+        "text-muted": "#655E58",
+        accent: "#CB2070",
+        "accent-fg": "#FFFFFF",
+        "accent-soft": "#F8D0E0",
+        "accent-2": "#E36796",
+        "accent-2-fg": "#171719",
+        "orb-1": "#AE0A54",
+        "orb-2": "#F2468E",
+        "orb-3": "#FF92C2",
+        glow: "#E3679640",
+      },
+    },
+  },
+};
+
+export const round3Families = Object.entries(spec).map(([value, { name }]) => ({ value, label: name }));
+
+export const round3Grades: Grade[] = Object.entries(spec).flatMap(([family, { name, idea, ...modes }]) =>
+  (["dark", "light"] as const).map((mode) => ({
+    id: `${family}-${mode}`,
+    name: `${name} · ${mode === "dark" ? "Dark" : "Light"}`,
+    family,
+    mode,
+    optionName: idea,
+    scheme: mode,
+    ...modes[mode],
+  })),
+);
+
+/** The current pick, straight from round 2, so the comparison is against the real thing. */
+export const baseline = grades.find((grade) => grade.id === "lime-dark-a")!;

@@ -1,0 +1,382 @@
+{
+  "name": "Support inbox triage",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "Label_support_queue"
+          ]
+        }
+      },
+      "id": "cb7755cc-10b7-b2c8-df6a-18931fd44d85",
+      "name": "New ticket",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        220
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "584e62b3cb77465f",
+          "name": "Shared inbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batching": {
+          "batchSize": 5,
+          "delayBetweenBatches": 2000
+        },
+        "promptType": "define",
+        "text": "=Topic and urgency for: {{ $json.snippet }}",
+        "hasOutputParser": true
+      },
+      "id": "e4ddf66f-1cdd-d510-d3d6-f92dfd780259",
+      "name": "Read and label",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        220,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "5f3fa5d1-552d-7b41-a826-abb624dc2031",
+      "name": "Language model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        150,
+        440
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "362b597434fbbb0e",
+          "name": "Studio OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"topic\":\"billing\",\"urgency\":\"high\"}"
+      },
+      "id": "5b551cd4-19c5-3a17-6fe6-98fc5ea8638c",
+      "name": "Answer format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        300,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New ticket').item.json.id }}",
+        "labelIds": [
+          "={{ $json.output.topic }}"
+        ]
+      },
+      "id": "fb3b339a-211c-77c5-feef-fecc75760b2f",
+      "name": "Add the labels",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "584e62b3cb77465f",
+          "name": "Shared inbox"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9c7263af-f842-dcbf-ae9c-9766234e3085",
+              "leftValue": "={{ $json.output.urgency }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b5856cd-4abc-6bea-fe77-f019711323d8",
+      "name": "Urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#support-urgent",
+          "mode": "name"
+        },
+        "text": "=Urgent: {{ $json.subject }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "07a23b25-54c8-7193-6c52-ac785cd3ab5a",
+      "name": "Alert the team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        40
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "5b9fa4cdff5e71fa",
+          "name": "Ops bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Draft a friendly first reply. Do not promise dates. {{ $json.snippet }}"
+            }
+          ]
+        },
+        "jsonOutput": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "da390cb6-ef0f-8e27-55ed-6dbf151d0d29",
+      "name": "Write a draft",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        880,
+        250
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "362b597434fbbb0e",
+          "name": "Studio OpenAI"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $json.subject }}",
+        "message": "={{ $json.message.content }}",
+        "options": {}
+      },
+      "id": "f1417796-ad83-018d-5024-e908c4d2d653",
+      "name": "Save the draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        250
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "584e62b3cb77465f",
+          "name": "Shared inbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#support-urgent",
+          "mode": "name"
+        },
+        "text": "=Could not read this ticket: {{ $json.subject }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "ab09df75-1023-1a55-8816-8e15e53ad18d",
+      "name": "Sort by hand",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        580,
+        430
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "5b9fa4cdff5e71fa",
+          "name": "Ops bot"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New ticket": {
+      "main": [
+        [
+          {
+            "node": "Read and label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read and label": {
+      "main": [
+        [
+          {
+            "node": "Add the labels",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sort by hand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add the labels": {
+      "main": [
+        [
+          {
+            "node": "Urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent?": {
+      "main": [
+        [
+          {
+            "node": "Alert the team",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Write a draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write a draft": {
+      "main": [
+        [
+          {
+            "node": "Save the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Language model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Read and label",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Read and label",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "e02e41c8-492f-cbeb-cf22-eb8880d4b86e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "fb64ea97d4a00277",
+  "tags": []
+}

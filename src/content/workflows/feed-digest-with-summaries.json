@@ -1,0 +1,261 @@
+{
+  "name": "Feed digest with summaries",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://feeds.pinned-source.example/latest.xml"
+      },
+      "id": "4000778d-fae5-e1fc-8cff-c0a0f82b7306",
+      "name": "New posts",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.guid }}",
+        "options": {}
+      },
+      "id": "258439d4-b8ad-ef84-d92e-e2bc78552ec0",
+      "name": "Remove repeats",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b974406e-e09c-ff2f-9600-36288f6829f3",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "(sponsored|webinar|giveaway)",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f4c5b8c1-7fd0-15e0-848c-04128eb028d5",
+      "name": "Drop muted topics",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Summarize in two sentences: {{ $json.contentSnippet }}"
+            }
+          ]
+        },
+        "jsonOutput": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "f6cb73f1-0a1a-46aa-a68e-11999d4e4f63",
+      "name": "Summarize",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        660,
+        100
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "7dfb7fe85477c558",
+          "name": "Studio OpenAI"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "8bacba82-3582-b809-5e8d-fd0c3b6161a6",
+      "name": "Build the digest",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "digest-readers@internal.example",
+        "subject": "=Your digest for {{ $now.toFormat('d LLL') }}",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "51be5351-17de-5e4c-364f-c2c3da1f3d89",
+      "name": "Send the email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        60
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9a9cb730ddc010e0",
+          "name": "Shared inbox"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "25b1ed96-15a0-b6b8-15b4-1ac501794a61",
+              "name": "summary",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f192336e-7ab8-1f95-3f91-07ae72ea7359",
+      "name": "Use the headline",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        270
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New posts": {
+      "main": [
+        [
+          {
+            "node": "Remove repeats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove repeats": {
+      "main": [
+        [
+          {
+            "node": "Drop muted topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop muted topics": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Build the digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Use the headline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the headline": {
+      "main": [
+        [
+          {
+            "node": "Build the digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the digest": {
+      "main": [
+        [
+          {
+            "node": "Send the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "25fa4b34-81ee-71ae-b546-0be01d31dd33",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "2edaf163e30e3695",
+  "tags": []
+}

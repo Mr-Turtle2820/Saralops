@@ -1,0 +1,230 @@
+{
+  "name": "Failed payment chaser",
+  "nodes": [
+    {
+      "parameters": {
+        "events": [
+          "invoice.payment_failed"
+        ]
+      },
+      "id": "4beef17a-eb14-f7d4-f5d3-b92e8a4a4a0c",
+      "name": "Payment failed",
+      "type": "n8n-nodes-base.stripeTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "aae902a9-68e8-d208-9d91-ab8c06177400",
+      "credentials": {
+        "stripeApi": {
+          "id": "88f17d4a8748fe89",
+          "name": "Live billing"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "days"
+      },
+      "id": "3c4d198f-c1a0-2796-1ad7-5271c449e79c",
+      "name": "Wait 3 days",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "charge",
+        "operation": "get",
+        "chargeId": "={{ $json.data.object.charge }}"
+      },
+      "id": "8dcc6681-6b80-7f7e-74b2-25f2b9f6470e",
+      "name": "Check the payment",
+      "type": "n8n-nodes-base.stripe",
+      "typeVersion": 1,
+      "position": [
+        440,
+        200
+      ],
+      "credentials": {
+        "stripeApi": {
+          "id": "88f17d4a8748fe89",
+          "name": "Live billing"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d774fe4-4e9e-5dc4-7d74-b4656d3d4024",
+              "leftValue": "={{ $json.paid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d3f3940c-694a-32f8-7883-25c29ae38fe6",
+      "name": "Still unpaid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        130
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.billing_details.email }}",
+        "subject": "Your last payment did not go through",
+        "message": "=Hi {{ $json.billing_details.name }}, here is a link to update your card.",
+        "options": {}
+      },
+      "id": "9b1f8942-6da4-415d-0096-9284ee2cd2f8",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        50
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "c02b8ce326ce625e",
+          "name": "Shared inbox"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {},
+      "id": "5cb1f053-4628-c908-ebcc-17fe6df2a814",
+      "name": "Already paid",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "billing-alerts@internal.example",
+        "subject": "Payment check failed",
+        "message": "={{ $json.error.message }}",
+        "options": {}
+      },
+      "id": "680c1203-068f-0d47-57af-a807fbb23d82",
+      "name": "Email us instead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        360
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "c02b8ce326ce625e",
+          "name": "Shared inbox"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Payment failed": {
+      "main": [
+        [
+          {
+            "node": "Wait 3 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3 days": {
+      "main": [
+        [
+          {
+            "node": "Check the payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the payment": {
+      "main": [
+        [
+          {
+            "node": "Still unpaid?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email us instead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still unpaid?": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Already paid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "05dcb230-61c0-9cbd-3ed9-4900f435e711",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "0b2d2e33d0d90431",
+  "tags": []
+}

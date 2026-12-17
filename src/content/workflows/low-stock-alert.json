@@ -1,0 +1,249 @@
+{
+  "name": "Low stock alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "3cdda952-fab5-ff4e-3d4b-9244a27912fd",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1SampleSheetDocumentIdForThisListing",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "d90ead3f-cfaf-11f9-ef6d-ee508c97b989",
+      "name": "Read stock",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        160
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "f7adba857e755f7b",
+          "name": "Finance sheets"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4bddcf4e-f407-45cc-57dc-73910fcbc71c",
+              "leftValue": "={{ $json.stock }}",
+              "rightValue": "={{ $json.reorderAt }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "43935483-f1c6-1a6b-84d0-d9d064eef8fe",
+      "name": "Below the limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "538520d9-ba78-5ad1-bbc8-ae98e7a22f5c",
+      "name": "Build the list",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        660,
+        30
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#stockroom",
+          "mode": "name"
+        },
+        "text": "=Reorder today: {{ $json.data.map(i => i.item).join(', ') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "1caa0b21-bb09-f508-2367-f3bcd30b78ac",
+      "name": "Send the list",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        30
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "e88138e343b312d1",
+          "name": "Ops bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {},
+      "id": "55a5f620-2ef1-f0b0-29c7-b8112b23d2ca",
+      "name": "Enough in stock",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        230
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#stockroom",
+          "mode": "name"
+        },
+        "text": "=The stock sheet could not be read this morning.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "df66fd59-c712-f74c-ca19-0e956c52cdd6",
+      "name": "Report the problem",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        330
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "e88138e343b312d1",
+          "name": "Ops bot"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Read stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read stock": {
+      "main": [
+        [
+          {
+            "node": "Below the limit?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report the problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Below the limit?": {
+      "main": [
+        [
+          {
+            "node": "Build the list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enough in stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the list": {
+      "main": [
+        [
+          {
+            "node": "Send the list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "45f164ae-c9fd-ad48-dd6b-3948dfd7d262",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "cf9011570780775f",
+  "tags": []
+}

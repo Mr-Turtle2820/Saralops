@@ -1,0 +1,166 @@
+{
+  "name": "Nightly database backup",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      },
+      "id": "3213299a-e948-a436-8c3f-4ce27291f474",
+      "name": "Every night",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM customer_orders WHERE updated_at > now() - interval '1 day'",
+        "options": {}
+      },
+      "id": "1ab58e9e-0717-6df6-bd60-c899e452a048",
+      "name": "Export data",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "b0ad73dcfb18d80b",
+          "name": "Production read-only"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "=orders-{{ $now.toISODate() }}.csv"
+        }
+      },
+      "id": "7a875bb2-d94f-6891-fe24-d502635dcd22",
+      "name": "Make the file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $binary.data.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1SampleBackupFolderId",
+          "mode": "id"
+        }
+      },
+      "id": "cf1db1aa-e5f6-2e7d-e5ed-f54e679a5a53",
+      "name": "Store copy",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        660,
+        40
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "fb0e4f782e32ef0f",
+          "name": "Backup drive"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Backup failed: {{ $json.error.message }}"
+      },
+      "id": "bfe6506b-fd90-4d5a-831a-4d1fc744e869",
+      "name": "Stop and report",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        440,
+        250
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every night": {
+      "main": [
+        [
+          {
+            "node": "Export data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export data": {
+      "main": [
+        [
+          {
+            "node": "Make the file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make the file": {
+      "main": [
+        [
+          {
+            "node": "Store copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "db3a5429-6ba6-d7d5-0399-0c59853a454c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5e8c03a94c7835b87dd82c690f9f85c08592ef7433aa141ceaacb36a9f4da434"
+  },
+  "id": "2e888d244d76431b",
+  "tags": []
+}
