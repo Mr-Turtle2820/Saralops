@@ -1,12 +1,12 @@
 "use client";
 
 import { ArrowUpRight01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
-import { AnimatePresence, LazyMotion, m } from "motion/react";
+import { AnimatePresence, LazyMotion, m, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { navigation } from "@/content/site";
-import { duration, navSpring, prefersReducedMotion } from "@/lib/motion";
+import { duration, easing, navSpring, prefersReducedMotion } from "@/lib/motion";
 import { Icon } from "./icon";
 import { Logo } from "./logo";
 import { prepareMorph } from "./page-transitions";
@@ -77,40 +77,43 @@ function NavLinks({ current }: { current?: string }) {
   const [pointed, setPointed] = useState<string | null>(null);
   const target = pointed ?? current;
   return (
-    <LazyMotion features={loadFeatures} strict>
-      <nav
-        aria-label="Main"
-        className="hidden h-12 items-center rounded-[10px] bg-surface px-2 @4xl:flex"
-        onPointerLeave={() => setPointed(null)}
-        onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setPointed(null)}
-      >
-        {navigation.map(({ label, href }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={href === current ? "page" : undefined}
-            onPointerEnter={(event) => event.pointerType === "mouse" && setPointed(href)}
-            onFocus={(event) => event.currentTarget.matches(":focus-visible") && setPointed(href)}
-            className="press relative rounded-[6px] px-4 py-1.5 text-[0.9375rem]"
-          >
-            <AnimatePresence>
-              {target === href && (
-                <m.span
-                  layoutId="nav-pill"
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-[6px] bg-accent-soft"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: href === current ? 1 : 0.6 }}
-                  exit={{ opacity: 0, transition: { duration: duration.press / 1000 } }}
-                  transition={{ layout: navSpring, opacity: { duration: duration.hover / 1000 } }}
-                />
-              )}
-            </AnimatePresence>
-            <span className="relative">{label}</span>
-          </Link>
-        ))}
-      </nav>
-    </LazyMotion>
+    // "user": under reduced motion the pill jumps instead of sliding.
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadFeatures} strict>
+        <nav
+          aria-label="Main"
+          className="hidden h-12 items-center rounded-[10px] bg-surface px-2 @4xl:flex"
+          onPointerLeave={() => setPointed(null)}
+          onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setPointed(null)}
+        >
+          {navigation.map(({ label, href }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={href === current ? "page" : undefined}
+              onPointerEnter={(event) => event.pointerType === "mouse" && setPointed(href)}
+              onFocus={(event) => event.currentTarget.matches(":focus-visible") && setPointed(href)}
+              className="press relative rounded-[6px] px-4 py-1.5 text-[0.9375rem]"
+            >
+              <AnimatePresence>
+                {target === href && (
+                  <m.span
+                    layoutId="nav-pill"
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[6px] bg-accent-soft"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: href === current ? 1 : 0.6 }}
+                    exit={{ opacity: 0, transition: { duration: duration.press / 1000 } }}
+                    transition={{ layout: navSpring, opacity: { duration: duration.hover / 1000 } }}
+                  />
+                )}
+              </AnimatePresence>
+              <span className="relative">{label}</span>
+            </Link>
+          ))}
+        </nav>
+      </LazyMotion>
+    </MotionConfig>
   );
 }
 
@@ -133,7 +136,7 @@ function QuoteButton({ current }: { current: boolean }) {
         if (prefersReducedMotion() || !square.current) return;
         event.preventDefault();
         const [out, back] = square.current.children;
-        const timing = { duration: duration.hover, easing: "var(--motion-ease-out)" };
+        const timing = { duration: duration.hover, easing: easing.out };
         out.animate(arrowOut, timing);
         back.animate(arrowIn, timing).finished.then(() => router.push("/custom"));
       }}

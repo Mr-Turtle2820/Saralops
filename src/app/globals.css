@@ -100,6 +100,14 @@ body {
 ::view-transition-old(backdrop) {
   display: none;
 }
+/* Layers stack in the order they first appear, so the page arriving would otherwise sit on top of everything moving
+   into it, and a card's own background would cover the title flying into that card. */
+::view-transition-group(site-header) {
+  z-index: 3;
+}
+::view-transition-group(.morph) {
+  z-index: 2;
+}
 ::view-transition-group(root),
 ::view-transition-new(root),
 ::view-transition-group(site-header),
@@ -189,6 +197,7 @@ html[data-reveal] *:not(.mode-icon) {
 }
 html[data-reveal]::view-transition-old(root),
 html[data-reveal]::view-transition-new(root) {
+  display: block;
   animation: none;
   mix-blend-mode: normal;
 }

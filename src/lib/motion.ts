@@ -12,6 +12,9 @@ export const ease = {
   inOut: [0.65, 0, 0.35, 1],
 } as const;
 
+/** The same curves as CSS easing strings, for element.animate() (which can't read CSS variables). */
+export const easing = { out: bezier(ease.out), inOut: bezier(ease.inOut) };
+
 /** Milliseconds. Leaving is always quicker than arriving. */
 export const duration = {
   press: 120,

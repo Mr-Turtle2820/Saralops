@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { duration, ease, prefersReducedMotion } from "./motion";
+import { duration, easing, prefersReducedMotion } from "./motion";
 import { siteTheme, themeKey, type Mode } from "./theme";
 
 const listeners = new Set<() => void>();
@@ -75,7 +75,7 @@ export const toggleMode = (from?: Element) => {
   transition.ready.then(() =>
     root.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-      { duration: duration.reveal, easing: `cubic-bezier(${ease.inOut.join(",")})`, pseudoElement: "::view-transition-new(root)" },
+      { duration: duration.reveal, easing: easing.inOut, pseudoElement: "::view-transition-new(root)" },
     ),
   );
   transition.finished.finally(() => {

@@ -59,6 +59,8 @@ export function WorkflowCard({ workflow, mini }: { workflow: Workflow; mini?: Mi
           // The link's ::after covers the card, so the whole card is clickable but reads as one link.
           <Link
             href={`/workflows/${workflow.slug}`}
+            // The whole page, not just its shell, so the card has something to turn into the moment it is clicked.
+            prefetch
             className="after:absolute after:inset-0 after:rounded-[16px] focus-visible:outline-none! focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-text"
           >
             {workflow.title}
