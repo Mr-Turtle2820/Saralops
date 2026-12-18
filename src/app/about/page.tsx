@@ -4,6 +4,8 @@ import { SectionHeader } from "@/components/section-header";
 import { Team } from "@/components/sections";
 import { SiteShell } from "@/components/site-shell";
 import { pageMetadata } from "@/lib/metadata";
+import { SaralCard } from "./saral-card";
+import { saralFonts } from "./saral-fonts";
 
 export const metadata: Metadata = pageMetadata(
   "About the studio",
@@ -37,15 +39,12 @@ export default function AboutPage() {
             </p>
             <p>We are two people, so whoever answers your first message also builds the thing and hands it over.</p>
           </div>
-          <div className="rounded-[20px] bg-accent p-7 text-accent-fg @3xl:p-10">
-            <p lang="hi" className="text-[clamp(4rem,9cqw,7.5rem)] leading-[1.15]">
-              सरल
-            </p>
+          <SaralCard fonts={saralFonts}>
             <h2 className="mt-4 text-[1.75rem] tracking-[-0.02em]">Why &ldquo;Saral&rdquo;?</h2>
             <p className="mt-2 max-w-[28rem] leading-relaxed">
               Saral means simple in Hindi. Automation often adds one more system to look after. Ours should leave you with less to think about.
             </p>
-          </div>
+          </SaralCard>
         </div>
       </div>
       <section className="container-page pt-24 @3xl:pt-36">

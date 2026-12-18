@@ -1,0 +1,52 @@
+/* One grapheme each. The incoming word rises in from below and sharpens; the outgoing one lifts away and blurs. */
+.char {
+  display: inline-block;
+  white-space: pre;
+}
+
+.in .char {
+  animation: rise 300ms var(--motion-ease-out) both;
+  animation-delay: calc(90ms + var(--i) * 25ms);
+}
+
+.out .char {
+  animation: leave 220ms var(--motion-ease-out) both;
+  animation-delay: calc(var(--i) * 25ms);
+}
+
+.label {
+  animation: fade 300ms var(--motion-ease-out) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(6px);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(-0.3em);
+    filter: blur(6px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in .char,
+  .out .char,
+  .label {
+    animation: none;
+  }
+  .out {
+    display: none;
+  }
+}
