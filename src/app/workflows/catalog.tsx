@@ -90,7 +90,7 @@ export function Catalog({ minis, initial = noFilters }: { minis: Minis; initial?
       </div>
 
       {found.length > 0 ? (
-        <ul className="mt-4 grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
+        <ul className="mt-4 grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3 @min-[1900px]:grid-cols-4!">
           {found.map((workflow) => (
             <li key={workflow.slug}>
               <WorkflowCard workflow={workflow} mini={minis[workflow.slug]} />

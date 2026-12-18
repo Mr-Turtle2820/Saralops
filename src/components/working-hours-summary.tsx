@@ -28,7 +28,7 @@ export function WorkingHoursSummary() {
           </div>
         ))}
       </dl>
-      <p className="mt-2 leading-relaxed text-muted">
+      <p className="mt-2 max-w-[68ch] leading-relaxed text-muted">
         {zones.filter((zone) => zone.shared).map((zone) => `We share ${zone.shared} with ${zone.label} offices. `)}
         {none.length > 0 && `Calls with ${none.join(" and ")} need an early or late slot. `}
         {day ? "These are today\u2019s times. They move by an hour when your clocks change." : "These are winter times. In summer they are an hour later."}

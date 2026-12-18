@@ -29,7 +29,15 @@
   --ease-in-out: var(--motion-ease-in-out);
 }
 
+:root {
+  /* Page gutter. cqw, not vw, so the design lab's scaled previews keep their own gutter. */
+  --page-pad: clamp(20px, 4cqw, 120px);
+}
+
 html {
+  /* Everything in rem grows from 1440px to 2560px (16px → 19.2px), so type, cards and the orb scale together
+     while paragraph measures, set in rem, keep the same number of characters per line. */
+  font-size: clamp(100%, 100% + (100vw - 1440px) * 0.002857, 120%);
   overflow-x: clip;
   scroll-behavior: smooth;
   scroll-padding-top: 2rem;
@@ -53,9 +61,10 @@ body {
 
 @utility container-page {
   width: 100%;
-  max-width: 90rem;
+  /* Content is at most 2040px wide, centred; the gutter sits outside it. */
+  max-width: calc(2040px + 2 * var(--page-pad));
   margin-inline: auto;
-  padding-inline: clamp(1.25rem, 4.3cqw, 3.875rem);
+  padding-inline: var(--page-pad);
 }
 
 /* A raised panel: an edge in both modes, and a soft shadow in light mode. */

@@ -26,7 +26,7 @@ export default function AboutPage() {
       <div className="container-page pt-16 @3xl:pt-24">
         <SectionHeader as="h1" title="A small studio for work nobody should do twice" />
         <div data-enter="" style={{ "--i": 1 } as React.CSSProperties} className="mt-14 grid gap-12 @3xl:mt-20 @3xl:grid-cols-2 @3xl:gap-16">
-          <div className="max-w-[36rem] space-y-5 text-[1.125rem] leading-relaxed">
+          <div className="max-w-[36rem] space-y-5 text-[1.125rem] leading-relaxed min-[1920px]:max-w-[68ch]">
             <p>
               SaralOps is Gulvinder Singh and Saksham Tomar. We build workflows in n8n, a tool that connects apps and runs the steps between
               them.

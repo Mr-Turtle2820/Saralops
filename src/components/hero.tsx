@@ -136,7 +136,7 @@ export function Hero({
             </div>
           </div>
 
-          <div className="relative mx-auto aspect-[5/6] w-full max-w-[34rem] @md:aspect-square self-center @5xl:absolute @5xl:top-1/2 @5xl:right-[clamp(1.25rem,4.3cqw,3.875rem)] @5xl:w-[42%] @5xl:max-w-[37rem] @5xl:-translate-y-[54%]">
+          <div className="relative mx-auto aspect-[5/6] w-full max-w-[34rem] @md:aspect-square self-center @5xl:absolute @5xl:top-1/2 @5xl:right-[var(--page-pad)] @5xl:w-[42%] @5xl:max-w-[max(37rem,calc(37rem_+_(100cqw_-_1440px)_*_0.1))] @5xl:-translate-y-[54%]">
             <div className="absolute -inset-[12%] bg-[radial-gradient(closest-side,var(--glow),transparent)]" />
             {/* The glass only fills part of its canvas, so on small screens the canvas outgrows the box. */}
             <div className="absolute -inset-[10%] @5xl:inset-0" aria-hidden="true">
